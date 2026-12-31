@@ -1,49 +1,44 @@
-# TP 8 — Constructeurs et destructeurs (C++)
+# TP 9 — Copie et déplacement : tableau dynamique
 
-Projet réalisé à partir du TP 8 « observer le cycle de vie » du support de POO en C++.
+Ce dossier contient une solution autonome des parties A à C du TP. Elle réalise la gestion manuelle d’un tableau de notes, vérifie copie et déplacement, puis compare quatre variantes lors des réallocations d’un `std::vector`.
 
-## Contenu
+## Compilation et exécution
 
-- `main.cpp` : expériences des parties A, B et C.
-- Partie A1 : construction/destruction d'objets membres avec `Salle`.
-- Partie A2 : explication du lien entre temporaire et référence (voir commentaires).
-- Partie A3 : exemple de fuite mémoire volontaire (commenté pour éviter une fuite).
-- Partie A4 : destruction automatique avec `std::unique_ptr`.
-- Partie B : exception pendant la construction et destruction des membres déjà construits.
-- Partie C : comparaison de `push_back`, `emplace_back` et `reserve`.
-
-## Compiler avec VS Code (Windows + MinGW-w64)
-
-1. Installer un compilateur GCC C++ (MinGW-w64) et VS Code.
-2. Vérifier que `g++` est accessible dans le terminal :
-   ```powershell
-   g++ --version
-   ```
-3. Ouvrir le dossier `TP8_Constructeurs_Destructeurs` dans VS Code.
-4. Ouvrir le terminal intégré : **Terminal > New Terminal**.
-5. Compiler :
-   ```powershell
-   g++ -std=c++20 -Wall -Wextra -Wpedantic -g main.cpp -o tp8.exe
-   ```
-6. Exécuter :
-   ```powershell
-   .\tp8.exe
-   ```
-
-## Compiler sous Linux
+Prérequis : GCC compatible C++20 et `make`.
 
 ```bash
-g++ -std=c++20 -Wall -Wextra -Wpedantic -g main.cpp -o tp8
-./tp8
+make test
+make test-copy-swap
+make benchmark
 ```
 
-## Points à observer
+- `make test` compile avec AddressSanitizer et UndefinedBehaviorSanitizer, puis exécute les tests.
+- `make test-copy-swap` recompile avec l’affectation par copie-échange de la partie B.
+- `make benchmark` compile en optimisation `-O2` et lance les mesures de la partie C.
 
-- Les membres d'un objet sont construits dans l'ordre de leur déclaration.
-- Ils sont détruits dans l'ordre inverse.
-- Si le constructeur de `Fragile` lève une exception, le destructeur de `Fragile` ne s'exécute pas, mais ses membres déjà construits sont détruits.
-- `std::unique_ptr` libère automatiquement l'objet à la sortie du bloc.
-- `reserve(3)` évite les réallocations du vecteur pour trois éléments.
-- `emplace_back` construit directement l'élément dans le vecteur.
+Les exécutables sont placés dans `build/`.
 
-Le nombre exact de copies lors des réallocations peut dépendre de l'implémentation de la bibliothèque standard. Le support de cours donne les valeurs attendues pour les variantes étudiées : 6, 3, 3 et 0.
+## Fichiers
+
+- `include/tableau_notes.hpp` : classe générique de gestion manuelle de tableau, alias des variantes de benchmark, et version fondée sur `std::vector`.
+- `src/main.cpp` : assertions de propriétés, tests fonctionnels et mesure des performances.
+- `Makefile` : commandes reproductibles de compilation, test et benchmark.
+
+## Résultats observés dans l’environnement de compilation
+
+Les tests fonctionnels sont passés sous ASan et UBSan. La compilation a réussi sans avertissement après correction du test d’auto-déplacement.
+
+Une exécution du benchmark avec GCC 13.3.0, `-O2`, a donné :
+
+| Variante | Temps mesuré | Copies | Déplacements |
+|---|---:|---:|---:|
+| Déplacement `noexcept` | 22,65 ms | 0 | 2 023 |
+| Déplacement sans `noexcept` | 29,58 ms | 1 023 | 1 000 |
+| Copie seulement | 32,16 ms | 2 023 | 0 |
+| `std::vector<double>` — règle du zéro | 21,67 ms | — | — |
+
+Ces temps proviennent d’une seule exécution sur la machine de compilation. Ils servent à illustrer les différences et ne prédisent pas les résultats sur un autre ordinateur. Le nombre d’opérations montre que `std::vector` déplace les éléments existants lors de ses réallocations si le déplacement est `noexcept`. Sans cette garantie, il copie afin de préserver l’état du conteneur en cas d’exception.
+
+## Partie D
+
+La partie D demande de modifier la classe `Tracer` du TP 8, qui n’est pas incluse dans le PDF reçu. Pour produire une correction exactement compatible avec ce TP, ajoutez le fichier source de `Tracer` ou le dossier du TP 8. La partie A à C est déjà indépendante de ce fichier.
