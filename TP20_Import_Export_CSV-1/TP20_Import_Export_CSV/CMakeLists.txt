@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.20)
+project(TP20_Import_Export_CSV LANGUAGES CXX)
+
+add_executable(tp20 main.cpp)
+target_compile_features(tp20 PRIVATE cxx_std_23)
+if (MSVC)
+    target_compile_options(tp20 PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(tp20 PRIVATE -Wall -Wextra -Wpedantic)
+endif()
